@@ -1,0 +1,20 @@
+{
+  "plugin": 1,
+  "id": "spotify",
+  "name": "Spotify",
+  "version": "1",
+  "desktop": ["com.spotify.Client", "spotify", "spotify-launcher"],
+  "live": {"music": "spotify"},
+  "agent": {"actions": [
+    {"name": "play", "description": "Go on playing the song that is paused.", "summary": "Play", "music": "play", "ask": ["play music"], "voice": false},
+    {"name": "pause", "description": "Pause the song.", "summary": "Pause", "music": "pause", "ask": ["pause music"], "voice": false},
+    {"name": "next", "description": "Go on to the next song.", "summary": "Next song", "music": "next", "ask": ["skip song"], "voice": false},
+    {"name": "back", "description": "Go back to the start of the song, or to the one before.", "summary": "Last song", "music": "previous", "ask": ["previous song"], "voice": false},
+    {"name": "search", "description": "Open Spotify on a search, for the person to choose from.",
+     "summary": "Search Spotify for {text}", "params": {"text": "string"},
+     "open": "spotify:search:{text}", "ask": ["search spotify for", "search spotify"], "voice": false},
+    {"name": "play_link", "description": "Play a song, an album or a playlist, by its Spotify link. A name isn't enough: search, and let the person choose.",
+     "summary": "Play a Spotify link", "params": {"link": "string"}, "music": "open", "voice": false,
+     "links": ["spotify:track:*", "spotify:album:*", "spotify:playlist:*", "https://open.spotify.com/track/*", "https://open.spotify.com/album/*", "https://open.spotify.com/playlist/*"]}
+  ]}
+}

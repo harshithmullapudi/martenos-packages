@@ -1,0 +1,28 @@
+{
+  "plugin": 1,
+  "id": "paradev",
+  "name": "Paradev",
+  "version": "1",
+  "desktop": ["superset", "paradev"],
+  "run": ["./agents"],
+  "reach": {
+    "commands": [{
+      "name": "paradev",
+      "at": ["~/.paradev/bin/paradev"],
+      "may": ["workspaces list", "projects list", "agents list", "snapshot", "sessions list", "sessions read", "agents wait"],
+      "forActions": ["workspaces open", "workspaces create", "sessions open", "sessions send", "sessions close", "terminals close"]
+    }]
+  },
+  "live": {"quiet": "10m"},
+  "asks": true,
+  "finds": true,
+  "agent": {"actions": [
+    {"name": "agents", "description": "See the agents at work on this PC, what each is doing, and which waits for the person. Give their ids to the other actions.", "summary": "See your agents", "looks": true},
+    {"name": "open", "description": "Open an agent in Paradev, by its id or name; or a workspace, by its id; or, with neither, Paradev itself.", "summary": "Open {agent}", "params": {"agent": "string?", "workspace": "string?"}, "ask": ["open agent", "agents", "my agents"]},
+    {"name": "start", "description": "Start an agent on a new branch of a project on this PC. `task` is all it is told.",
+     "summary": "Start an agent on {project}", "params": {"project": "string", "task": "string", "name": "string?"}, "askFirst": true},
+    {"name": "stop", "description": "Stop an agent, by its id or name.", "summary": "Stop {agent}", "params": {"agent": "string"}, "askFirst": true},
+    {"name": "answer", "description": "Answer an agent that waits for the person. `question` is the question's id, from `agents`.",
+     "summary": "Answer “{answer}”", "params": {"question": "string", "answer": "string"}, "askFirst": true}
+  ]}
+}
