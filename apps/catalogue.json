@@ -1,0 +1,246 @@
+{
+ "what": "marten-os-apps",
+ "format": 1,
+ "number": 2,
+ "generatedAt": "2026-12-26T05:11:13Z",
+ "categories": [
+  "Productivity",
+  "Developer Tools",
+  "Internet",
+  "Media",
+  "Pictures",
+  "Games",
+  "System",
+  "Hardware",
+  "Desktop",
+  "Appearance",
+  "Widgets",
+  "Kids",
+  "Other"
+ ],
+ "stopped": [],
+ "apps": [
+  {
+   "id": "paradev",
+   "name": "Paradev",
+   "description": "Coding agents, side by side",
+   "author": "Paradev",
+   "version": "2.0.24",
+   "category": "Developer Tools",
+   "tags": [
+    "agents",
+    "coding",
+    "code",
+    "developer",
+    "terminal"
+   ],
+   "repo": "https://github.com/ParadevAI/Paradev",
+   "license": "Open source, MIT",
+   "addedAt": "2026-12-25",
+   "updatedAt": "2026-12-26",
+   "iconImage": "https://raw.githubusercontent.com/ParadevAI/Paradev/2b92613631c2f0aef5029d1f773a291f82fd11fb/apps/desktop/src/resources/build/icons/icon.png",
+   "iconSha256": "0222b676a737648c63a41092e7be0d59c8170766151604af08728aee4e0b2b5f",
+   "look": {
+    "glyph": "terminal",
+    "tint": "blue"
+   },
+   "drawing": "agents",
+   "chips": [
+    "x86_64"
+   ],
+   "size": {
+    "download": 288548883,
+    "shared": 0,
+    "disk": 288548883
+   },
+   "adds": "Puts working agents in your top bar",
+   "adding": [
+    {
+     "picture": "bar",
+     "text": "Working agents sit in the top bar."
+    },
+    {
+     "picture": "ask",
+     "text": "Their questions come to your Inbox."
+    }
+   ],
+   "short": "can change all your files",
+   "reach": [
+    {
+     "glyph": "files",
+     "text": "All your files, to read and change"
+    },
+    {
+     "glyph": "terminal",
+     "text": "It runs commands as you"
+    },
+    {
+     "glyph": "globe",
+     "text": "The internet"
+    }
+   ],
+   "source": {
+    "name": "Paradev",
+    "text": "Paradev's own releases on GitHub"
+   },
+   "notes": [
+    {
+     "name": "Good to know",
+     "text": "Its Linux version is still called experimental"
+    }
+   ],
+   "goes": "The app, and your sign-in on this PC",
+   "stays": "Your code, and the copies your agents work in (the folder .paradev)",
+   "desktop": "superset",
+   "window": [
+    "superset"
+   ],
+   "others": [
+    "paradev",
+    "superset"
+   ],
+   "plugin": {
+    "id": "paradev",
+    "version": "1",
+    "repo": "https://github.com/harshithmullapudi/martenos-packages",
+    "commit": "b3328eb662a9ad569cf314c4d64d532199bfa88f",
+    "path": "apps/plugins/paradev",
+    "files": {
+     "agents": {
+      "sha256": "4f77f1f6351956a2880cc75d639f2bf3f1f9864a493b198fb4e0b3465d87bd26",
+      "run": true
+     },
+     "plugin.json": {
+      "sha256": "b124711f5eccad05105cc541d8ace30d60a42618312c78cfbc00575b31b1693c"
+     }
+    }
+   },
+   "get": {
+    "from": "appimage",
+    "feed": "https://github.com/ParadevAI/Paradev/releases/latest/download/",
+    "index": "latest-linux.yml",
+    "hosts": [
+     "github.com",
+     "release-assets.githubusercontent.com",
+     "objects.githubusercontent.com"
+    ],
+    "atLeast": "2.0.24",
+    "updatesItself": true
+   },
+   "forget": [
+    ".paradev/auth-token.enc",
+    ".config/Paradev"
+   ],
+   "opens": [
+    "x-scheme-handler/superset",
+    "x-scheme-handler/paradev"
+   ]
+  },
+  {
+   "id": "spotify",
+   "name": "Spotify",
+   "description": "Music and podcasts",
+   "author": "Spotify",
+   "version": "1.2.95",
+   "category": "Media",
+   "tags": [
+    "music",
+    "songs",
+    "podcasts",
+    "player",
+    "audio"
+   ],
+   "repo": "https://github.com/flathub/com.spotify.Client",
+   "license": "Not open source. You need a Spotify account",
+   "addedAt": "2026-12-25",
+   "updatedAt": "2026-12-26",
+   "iconImage": "https://dl.flathub.org/media/com/spotify/Client/2be38d678bbcc0e04cec0c19c60a80fe/icons/128x128@2/com.spotify.Client.png",
+   "iconSha256": "c914ce538d22add8b10c2a5a848d7aab2b6f822acc2c46b9f25254b1386b93f2",
+   "look": {
+    "glyph": "music",
+    "tint": "plum"
+   },
+   "drawing": "music",
+   "chips": [
+    "x86_64"
+   ],
+   "size": {
+    "download": 160581520,
+    "shared": 580000000,
+    "disk": 390000000,
+    "sharedDisk": 2100000000
+   },
+   "adds": "Puts the song in your top bar",
+   "adding": [
+    {
+     "picture": "bar",
+     "text": "The song sits in the top bar. Press it to pause or skip."
+    }
+   ],
+   "short": "can read your Music and Pictures",
+   "reach": [
+    {
+     "glyph": "globe",
+     "text": "The internet"
+    },
+    {
+     "glyph": "vol",
+     "text": "Your sound, and the microphone"
+    },
+    {
+     "glyph": "files",
+     "text": "Your Music and Pictures folders, to read only"
+    },
+    {
+     "glyph": "lock",
+     "text": "Not your other files",
+     "no": true
+    }
+   ],
+   "source": {
+    "name": "Flathub",
+    "text": "Flathub, a public store for Linux apps"
+   },
+   "notes": [
+    {
+     "name": "Packed by",
+     "text": "Volunteers at Flathub, not Spotify"
+    }
+   ],
+   "goes": "The app, your sign-in on this PC, and songs you saved in it",
+   "stays": "Your Spotify account and playlists. Your Music folder",
+   "desktop": "com.spotify.Client",
+   "window": [
+    "spotify"
+   ],
+   "others": [
+    "com.spotify.Client",
+    "spotify",
+    "spotify-launcher"
+   ],
+   "plugin": {
+    "id": "spotify",
+    "version": "1",
+    "repo": "https://github.com/harshithmullapudi/martenos-packages",
+    "commit": "b3328eb662a9ad569cf314c4d64d532199bfa88f",
+    "path": "apps/plugins/spotify",
+    "files": {
+     "plugin.json": {
+      "sha256": "3ddf09a096caa5645dd0fd93f074e4f1bd177dc945698ca749fcf96066758c90"
+     }
+    }
+   },
+   "get": {
+    "from": "flatpak",
+    "remote": "flathub",
+    "remoteFile": "flathub.flatpakrepo",
+    "ref": "com.spotify.Client",
+    "branch": "stable"
+   },
+   "forget": [
+    ".var/app/com.spotify.Client"
+   ]
+  }
+ ],
+ "commit": "b3328eb662a9ad569cf314c4d64d532199bfa88f"
+}
