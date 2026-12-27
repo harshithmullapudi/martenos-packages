@@ -1,11 +1,12 @@
 {
  "what": "marten-os-apps",
  "format": 1,
- "number": 2,
- "generatedAt": "2026-12-26T05:11:13Z",
+ "number": 3,
+ "generatedAt": "2026-12-27T03:54:58Z",
  "categories": [
   "Productivity",
   "Developer Tools",
+  "Chat",
   "Internet",
   "Media",
   "Pictures",
@@ -37,7 +38,7 @@
    "repo": "https://github.com/ParadevAI/Paradev",
    "license": "Open source, MIT",
    "addedAt": "2026-12-25",
-   "updatedAt": "2026-12-26",
+   "updatedAt": "2026-12-25",
    "iconImage": "https://raw.githubusercontent.com/ParadevAI/Paradev/2b92613631c2f0aef5029d1f773a291f82fd11fb/apps/desktop/src/resources/build/icons/icon.png",
    "iconSha256": "0222b676a737648c63a41092e7be0d59c8170766151604af08728aee4e0b2b5f",
    "look": {
@@ -153,7 +154,7 @@
    "repo": "https://github.com/flathub/com.spotify.Client",
    "license": "Not open source. You need a Spotify account",
    "addedAt": "2026-12-25",
-   "updatedAt": "2026-12-26",
+   "updatedAt": "2026-12-27",
    "iconImage": "https://dl.flathub.org/media/com/spotify/Client/2be38d678bbcc0e04cec0c19c60a80fe/icons/128x128@2/com.spotify.Client.png",
    "iconSha256": "c914ce538d22add8b10c2a5a848d7aab2b6f822acc2c46b9f25254b1386b93f2",
    "look": {
@@ -235,12 +236,519 @@
     "remote": "flathub",
     "remoteFile": "flathub.flatpakrepo",
     "ref": "com.spotify.Client",
-    "branch": "stable"
+    "branch": "stable",
+    "runtime": "org.freedesktop.Platform//25.08"
    },
    "forget": [
     ".var/app/com.spotify.Client"
    ]
+  },
+  {
+   "id": "zapzap",
+   "name": "ZapZap",
+   "description": "WhatsApp, unofficial",
+   "author": "Rafael Tosta and volunteers",
+   "category": "Chat",
+   "tags": [
+    "whatsapp",
+    "messages",
+    "chat",
+    "messenger",
+    "calls"
+   ],
+   "repo": "https://github.com/rafatosta/zapzap",
+   "license": "Open source, GPL. You need WhatsApp on a phone",
+   "addedAt": "2026-12-26",
+   "updatedAt": "2026-12-27",
+   "iconImage": "https://dl.flathub.org/media/com/rtosta/zapzap/9806e19954d2cdf497aebd6c9ae970f5/icons/128x128@2/com.rtosta.zapzap.png",
+   "iconSha256": "396a2f2397c68491f81cf051135479fa35531df3cbff95b18e4437d9b034dfd2",
+   "look": {
+    "glyph": "chats",
+    "tint": "sage"
+   },
+   "chips": [
+    "x86_64"
+   ],
+   "size": {
+    "download": 146209551,
+    "shared": 735000000,
+    "disk": 348493824,
+    "sharedDisk": 2500000000
+   },
+   "short": "can change your Documents and Pictures",
+   "reach": [
+    {
+     "glyph": "globe",
+     "text": "The internet"
+    },
+    {
+     "glyph": "video",
+     "text": "Your sound, the microphone and the camera"
+    },
+    {
+     "glyph": "files",
+     "text": "Your Documents, Pictures and Downloads folders, to read and change"
+    },
+    {
+     "glyph": "lock",
+     "text": "Not your other files",
+     "no": true
+    }
+   ],
+   "source": {
+    "name": "Flathub",
+    "text": "Flathub, a public store for Linux apps"
+   },
+   "notes": [
+    {
+     "name": "Good to know",
+     "text": "WhatsApp has no app for Linux. This one shows WhatsApp's own web page, and WhatsApp doesn't make it or check it"
+    }
+   ],
+   "goes": "The app, and your WhatsApp sign-in on this PC",
+   "stays": "Your chats, on your phone. Files you saved",
+   "desktop": "com.rtosta.zapzap",
+   "window": [
+    "com.rtosta.zapzap",
+    "zapzap"
+   ],
+   "others": [
+    "zapzap"
+   ],
+   "get": {
+    "from": "flatpak",
+    "remote": "flathub",
+    "remoteFile": "flathub.flatpakrepo",
+    "ref": "com.rtosta.zapzap",
+    "branch": "stable",
+    "runtime": "org.kde.Platform//6.11"
+   },
+   "forget": [
+    ".var/app/com.rtosta.zapzap"
+   ]
+  },
+  {
+   "id": "telegram",
+   "name": "Telegram",
+   "description": "Chats and groups",
+   "author": "Telegram",
+   "category": "Chat",
+   "tags": [
+    "messages",
+    "chat",
+    "messenger",
+    "groups",
+    "calls"
+   ],
+   "repo": "https://github.com/telegramdesktop/tdesktop",
+   "license": "Open source, GPL. You need a Telegram account",
+   "addedAt": "2026-12-26",
+   "updatedAt": "2026-12-27",
+   "iconImage": "https://dl.flathub.org/media/org/telegram/desktop/529f3ca8c1e94e6e77c6c6970a64eb36/icons/128x128@2/org.telegram.desktop.png",
+   "iconSha256": "4358fec99da0afb2cec9b1755bc07dd7649ae48d34a3f39fe28a1b16dd765713",
+   "look": {
+    "glyph": "send",
+    "tint": "sky"
+   },
+   "chips": [
+    "x86_64"
+   ],
+   "size": {
+    "download": 127717714,
+    "shared": 760000000,
+    "disk": 282735616,
+    "sharedDisk": 2600000000
+   },
+   "short": "can use your camera and microphone",
+   "reach": [
+    {
+     "glyph": "globe",
+     "text": "The internet"
+    },
+    {
+     "glyph": "video",
+     "text": "Your sound, the microphone and the camera"
+    },
+    {
+     "glyph": "lock",
+     "text": "Not your files, only those you pick",
+     "no": true
+    }
+   ],
+   "source": {
+    "name": "Flathub",
+    "text": "Flathub, a public store for Linux apps"
+   },
+   "notes": [
+    {
+     "name": "Packed by",
+     "text": "Telegram, or someone it chose. Flathub has checked"
+    }
+   ],
+   "goes": "The app, your sign-in on this PC, and files you left in it",
+   "stays": "Your chats, which Telegram keeps online",
+   "desktop": "org.telegram.desktop",
+   "window": [
+    "org.telegram.desktop",
+    "org.telegram"
+   ],
+   "others": [
+    "telegram",
+    "telegram-desktop",
+    "telegramdesktop"
+   ],
+   "get": {
+    "from": "flatpak",
+    "remote": "flathub",
+    "remoteFile": "flathub.flatpakrepo",
+    "ref": "org.telegram.desktop",
+    "branch": "stable",
+    "runtime": "org.gnome.Platform//51"
+   },
+   "forget": [
+    ".var/app/org.telegram.desktop"
+   ]
+  },
+  {
+   "id": "slack",
+   "name": "Slack",
+   "description": "Messages for teams",
+   "author": "Slack",
+   "category": "Chat",
+   "tags": [
+    "messages",
+    "chat",
+    "team",
+    "work",
+    "calls"
+   ],
+   "repo": "https://github.com/flathub/com.slack.Slack",
+   "license": "Not open source. You need a Slack account",
+   "addedAt": "2026-12-26",
+   "updatedAt": "2026-12-27",
+   "iconImage": "https://dl.flathub.org/media/com/slack/Slack/361882de81967f871060bbabef70d387/icons/128x128@2/com.slack.Slack.png",
+   "iconSha256": "f219ce570452fffd804dd7705b76fb5936f002329583092b5bae231239fafb40",
+   "look": {
+    "glyph": "chats",
+    "tint": "plum"
+   },
+   "chips": [
+    "x86_64"
+   ],
+   "size": {
+    "download": 239145701,
+    "shared": 580000000,
+    "disk": 317475995,
+    "sharedDisk": 2100000000
+   },
+   "short": "can use your camera, microphone and Downloads",
+   "reach": [
+    {
+     "glyph": "globe",
+     "text": "The internet"
+    },
+    {
+     "glyph": "video",
+     "text": "Your sound, the microphone and the camera"
+    },
+    {
+     "glyph": "files",
+     "text": "Your Downloads folder, to read and change"
+    },
+    {
+     "glyph": "lock",
+     "text": "Not your other files",
+     "no": true
+    }
+   ],
+   "source": {
+    "name": "Flathub",
+    "text": "Flathub, a public store for Linux apps"
+   },
+   "notes": [
+    {
+     "name": "Packed by",
+     "text": "Volunteers at Flathub, not Slack"
+    }
+   ],
+   "goes": "The app, and your sign-in on this PC",
+   "stays": "Your messages, which Slack keeps online. What you downloaded",
+   "desktop": "com.slack.Slack",
+   "window": [
+    "com.slack.Slack",
+    "slack"
+   ],
+   "others": [
+    "slack",
+    "slack-desktop"
+   ],
+   "get": {
+    "from": "flatpak",
+    "remote": "flathub",
+    "remoteFile": "flathub.flatpakrepo",
+    "ref": "com.slack.Slack",
+    "branch": "stable",
+    "runtime": "org.freedesktop.Platform//25.08"
+   },
+   "forget": [
+    ".var/app/com.slack.Slack"
+   ]
+  },
+  {
+   "id": "discord",
+   "name": "Discord",
+   "description": "Voice and chat",
+   "author": "Discord",
+   "category": "Chat",
+   "tags": [
+    "messages",
+    "chat",
+    "voice",
+    "friends",
+    "games",
+    "calls"
+   ],
+   "repo": "https://github.com/flathub/com.discordapp.Discord",
+   "license": "Not open source. You need a Discord account",
+   "addedAt": "2026-12-26",
+   "updatedAt": "2026-12-27",
+   "iconImage": "https://dl.flathub.org/media/com/discordapp/Discord/db277ed17e8b2b0149ce65d9ec77c92b/icons/128x128@2/com.discordapp.Discord.png",
+   "iconSha256": "1c9ad24f086ffb3754164aced090caaaf145e340c5f43c1228ab950c3f8ec005",
+   "look": {
+    "glyph": "voice",
+    "tint": "lavender"
+   },
+   "chips": [
+    "x86_64"
+   ],
+   "size": {
+    "download": 253089711,
+    "shared": 610000000,
+    "disk": 598776320,
+    "sharedDisk": 2200000000
+   },
+   "short": "can use your camera and microphone",
+   "reach": [
+    {
+     "glyph": "globe",
+     "text": "The internet"
+    },
+    {
+     "glyph": "video",
+     "text": "Your sound, the microphone and the camera"
+    },
+    {
+     "glyph": "lock",
+     "text": "Not your files, only those you pick",
+     "no": true
+    }
+   ],
+   "source": {
+    "name": "Flathub",
+    "text": "Flathub, a public store for Linux apps"
+   },
+   "notes": [
+    {
+     "name": "Packed by",
+     "text": "Discord, or someone it chose. Flathub has checked"
+    }
+   ],
+   "goes": "The app, and your sign-in on this PC",
+   "stays": "Your messages, which Discord keeps online",
+   "desktop": "com.discordapp.Discord",
+   "window": [
+    "com.discordapp.Discord",
+    "discord"
+   ],
+   "others": [
+    "discord",
+    "discord-canary",
+    "discord-ptb"
+   ],
+   "get": {
+    "from": "flatpak",
+    "remote": "flathub",
+    "remoteFile": "flathub.flatpakrepo",
+    "ref": "com.discordapp.Discord",
+    "branch": "stable",
+    "runtime": "org.freedesktop.Platform//26.08"
+   },
+   "forget": [
+    ".var/app/com.discordapp.Discord"
+   ]
+  },
+  {
+   "id": "bitwarden",
+   "name": "Bitwarden",
+   "description": "Your passwords",
+   "author": "Bitwarden",
+   "category": "Internet",
+   "tags": [
+    "passwords",
+    "password",
+    "manager",
+    "vault",
+    "security"
+   ],
+   "repo": "https://github.com/bitwarden/clients",
+   "license": "Its code is public, under a licence of its own. You need an account",
+   "addedAt": "2026-12-26",
+   "updatedAt": "2026-12-27",
+   "iconImage": "https://dl.flathub.org/media/com/bitwarden/desktop/bffbbc246a152456af41c9135ca3ba94/icons/128x128/com.bitwarden.desktop.png",
+   "iconSha256": "b78e6eaa516880611eb7de1bdae64d80e976bde5e67119437b9f07b68277e110",
+   "look": {
+    "glyph": "vault",
+    "tint": "blue"
+   },
+   "chips": [
+    "x86_64"
+   ],
+   "size": {
+    "download": 214512708,
+    "shared": 610000000,
+    "disk": 556795904,
+    "sharedDisk": 2200000000
+   },
+   "short": "can change Firefox's folder and your Downloads",
+   "reach": [
+    {
+     "glyph": "globe",
+     "text": "The internet"
+    },
+    {
+     "glyph": "key",
+     "text": "Security keys and other devices plugged in"
+    },
+    {
+     "glyph": "files",
+     "text": "Your Downloads folder, to read and change"
+    },
+    {
+     "glyph": "files",
+     "text": "Firefox's folder, with its passwords and history, to fill in yours there"
+    },
+    {
+     "glyph": "lock",
+     "text": "Not your other files",
+     "no": true
+    }
+   ],
+   "source": {
+    "name": "Flathub",
+    "text": "Flathub, a public store for Linux apps"
+   },
+   "notes": [
+    {
+     "name": "Packed by",
+     "text": "Bitwarden, or someone it chose. Flathub has checked"
+    }
+   ],
+   "goes": "The app, and your sign-in on this PC",
+   "stays": "Your passwords, which Bitwarden keeps online",
+   "desktop": "com.bitwarden.desktop",
+   "window": [
+    "com.bitwarden.desktop",
+    "com.bitwarden",
+    "bitwarden"
+   ],
+   "others": [
+    "bitwarden"
+   ],
+   "get": {
+    "from": "flatpak",
+    "remote": "flathub",
+    "remoteFile": "flathub.flatpakrepo",
+    "ref": "com.bitwarden.desktop",
+    "branch": "stable",
+    "runtime": "org.freedesktop.Platform//26.08"
+   },
+   "forget": [
+    ".var/app/com.bitwarden.desktop"
+   ]
+  },
+  {
+   "id": "firefox",
+   "name": "Firefox",
+   "description": "A web browser",
+   "author": "Mozilla",
+   "category": "Internet",
+   "tags": [
+    "web",
+    "browser",
+    "internet"
+   ],
+   "repo": "https://github.com/mozilla-firefox/firefox",
+   "license": "Open source, MPL",
+   "addedAt": "2026-12-26",
+   "updatedAt": "2026-12-27",
+   "iconImage": "https://raw.githubusercontent.com/mozilla-firefox/firefox/300cd2a1df86beb0fe2708782c0862fc92b089a3/browser/branding/official/default256.png",
+   "iconSha256": "395e0e25367f7f8b277213ea18c16c89adb12321a402ca4ba503c41fe1e2fc6f",
+   "look": {
+    "glyph": "globe",
+    "tint": "coral"
+   },
+   "chips": [
+    "x86_64"
+   ],
+   "size": {
+    "download": 132554538,
+    "shared": 580000000,
+    "disk": 352113664,
+    "sharedDisk": 2100000000
+   },
+   "short": "can use your camera, microphone and Downloads",
+   "reach": [
+    {
+     "glyph": "globe",
+     "text": "The internet"
+    },
+    {
+     "glyph": "video",
+     "text": "Your sound, the microphone and the camera"
+    },
+    {
+     "glyph": "files",
+     "text": "Your Downloads folder, to read and change"
+    },
+    {
+     "glyph": "lock",
+     "text": "Not your other files",
+     "no": true
+    }
+   ],
+   "source": {
+    "name": "Flathub",
+    "text": "Flathub, a public store for Linux apps"
+   },
+   "notes": [
+    {
+     "name": "Packed by",
+     "text": "Mozilla, or someone it chose. Flathub has checked"
+    }
+   ],
+   "goes": "The app, and what you did in it on this PC: tabs, passwords, history",
+   "stays": "What you downloaded",
+   "desktop": "org.mozilla.firefox",
+   "window": [
+    "org.mozilla.firefox"
+   ],
+   "others": [
+    "firefox",
+    "firefox-esr",
+    "firefox-developer-edition"
+   ],
+   "get": {
+    "from": "flatpak",
+    "remote": "flathub",
+    "remoteFile": "flathub.flatpakrepo",
+    "ref": "org.mozilla.firefox",
+    "branch": "stable",
+    "runtime": "org.freedesktop.Platform//25.08"
+   },
+   "forget": [
+    ".var/app/org.mozilla.firefox"
+   ]
   }
  ],
- "commit": "b3328eb662a9ad569cf314c4d64d532199bfa88f"
+ "commit": "7d827e2de2ac73553484b156404ba6649d0aa92b"
 }
