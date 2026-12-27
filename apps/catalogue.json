@@ -1,8 +1,8 @@
 {
  "what": "marten-os-apps",
  "format": 1,
- "number": 3,
- "generatedAt": "2026-12-27T03:54:58Z",
+ "number": 4,
+ "generatedAt": "2026-12-27T20:32:32Z",
  "categories": [
   "Productivity",
   "Developer Tools",
@@ -38,7 +38,7 @@
    "repo": "https://github.com/ParadevAI/Paradev",
    "license": "Open source, MIT",
    "addedAt": "2026-12-25",
-   "updatedAt": "2026-12-25",
+   "updatedAt": "2026-12-28",
    "iconImage": "https://raw.githubusercontent.com/ParadevAI/Paradev/2b92613631c2f0aef5029d1f773a291f82fd11fb/apps/desktop/src/resources/build/icons/icon.png",
    "iconSha256": "0222b676a737648c63a41092e7be0d59c8170766151604af08728aee4e0b2b5f",
    "look": {
@@ -102,17 +102,17 @@
    ],
    "plugin": {
     "id": "paradev",
-    "version": "1",
+    "version": "3",
     "repo": "https://github.com/harshithmullapudi/martenos-packages",
-    "commit": "b3328eb662a9ad569cf314c4d64d532199bfa88f",
+    "commit": "9187847a14aea9e1ae4e90380e8b794d94865a53",
     "path": "apps/plugins/paradev",
     "files": {
      "agents": {
-      "sha256": "4f77f1f6351956a2880cc75d639f2bf3f1f9864a493b198fb4e0b3465d87bd26",
+      "sha256": "cd00a836073fbf578f3975851116563d1bfc9d11505b32e4c53a13a993fbcd0c",
       "run": true
      },
      "plugin.json": {
-      "sha256": "b124711f5eccad05105cc541d8ace30d60a42618312c78cfbc00575b31b1693c"
+      "sha256": "f2b79b438e93a21f154bb438101718ade325806ba6b314874f5db43bf6eb46fa"
      }
     }
    },
@@ -154,7 +154,7 @@
    "repo": "https://github.com/flathub/com.spotify.Client",
    "license": "Not open source. You need a Spotify account",
    "addedAt": "2026-12-25",
-   "updatedAt": "2026-12-27",
+   "updatedAt": "2026-12-28",
    "iconImage": "https://dl.flathub.org/media/com/spotify/Client/2be38d678bbcc0e04cec0c19c60a80fe/icons/128x128@2/com.spotify.Client.png",
    "iconSha256": "c914ce538d22add8b10c2a5a848d7aab2b6f822acc2c46b9f25254b1386b93f2",
    "look": {
@@ -221,13 +221,13 @@
    ],
    "plugin": {
     "id": "spotify",
-    "version": "1",
+    "version": "2",
     "repo": "https://github.com/harshithmullapudi/martenos-packages",
-    "commit": "b3328eb662a9ad569cf314c4d64d532199bfa88f",
+    "commit": "9187847a14aea9e1ae4e90380e8b794d94865a53",
     "path": "apps/plugins/spotify",
     "files": {
      "plugin.json": {
-      "sha256": "3ddf09a096caa5645dd0fd93f074e4f1bd177dc945698ca749fcf96066758c90"
+      "sha256": "2ce677b9a66b608a9a76c3bc2bd6091b3f3677bb311e536d5a2fcb789e436920"
      }
     }
    },
@@ -748,7 +748,99 @@
    "forget": [
     ".var/app/org.mozilla.firefox"
    ]
+  },
+  {
+   "id": "openscreen",
+   "name": "OpenScreen",
+   "description": "Records your screen",
+   "author": "OpenScreen",
+   "version": "2.5.0",
+   "category": "Media",
+   "tags": [
+    "screen",
+    "record",
+    "recorder",
+    "recording",
+    "video",
+    "demo",
+    "zoom",
+    "studio"
+   ],
+   "repo": "https://github.com/getopenscreen/openscreen",
+   "license": "Open source, MIT",
+   "addedAt": "2026-12-27",
+   "updatedAt": "2026-12-28",
+   "iconImage": "https://raw.githubusercontent.com/getopenscreen/openscreen/3da34992a33dfa6392370dc31619cc252c1e3386/icons/icons/png/256x256.png",
+   "iconSha256": "67c23589f26fe6c35b0b66dc72f7d07969af3851f00ed68bfa8e7bcbf83146fb",
+   "look": {
+    "glyph": "video",
+    "tint": "sage"
+   },
+   "chips": [
+    "x86_64"
+   ],
+   "size": {
+    "download": 272709001,
+    "shared": 0,
+    "disk": 272709001
+   },
+   "short": "can see your screen when you choose it, and all your files",
+   "reach": [
+    {
+     "glyph": "display",
+     "text": "Your screen or one window, each time you choose it"
+    },
+    {
+     "glyph": "vol",
+     "text": "Your sound, the microphone and the camera"
+    },
+    {
+     "glyph": "files",
+     "text": "All your files, to read and change"
+    },
+    {
+     "glyph": "globe",
+     "text": "The internet: it counts itself once a day, without a name. You can turn that off in it"
+    }
+   ],
+   "source": {
+    "name": "OpenScreen",
+    "text": "OpenScreen's own releases on GitHub"
+   },
+   "notes": [
+    {
+     "name": "Good to know",
+     "text": "Zooms are added by hand here: it can't see where your pointer was"
+    }
+   ],
+   "goes": "The app",
+   "stays": "Your recordings, and its settings (the folder .config/openscreen)",
+   "desktop": "openscreen",
+   "window": [
+    "openscreen",
+    "Openscreen",
+    "com.getopenscreen.OpenScreen"
+   ],
+   "others": [
+    "openscreen",
+    "com.getopenscreen.OpenScreen"
+   ],
+   "get": {
+    "from": "appimage",
+    "hosts": [
+     "github.com",
+     "release-assets.githubusercontent.com",
+     "objects.githubusercontent.com"
+    ],
+    "file": {
+     "version": "2.5.0",
+     "url": "https://github.com/getopenscreen/openscreen/releases/download/v2.5.0/Openscreen-Linux-2.5.0.AppImage",
+     "size": 272709001,
+     "sha512": "c058fae682d7ddf1da78811f58ccd45af331981f878f79bc55075069e42007e44504c4f7d19c5ed278d418ceffbd784ae3dd7adc53a580ab0add1ada92a9e562"
+    }
+   },
+   "forget": []
   }
  ],
- "commit": "7d827e2de2ac73553484b156404ba6649d0aa92b"
+ "commit": "9187847a14aea9e1ae4e90380e8b794d94865a53"
 }
