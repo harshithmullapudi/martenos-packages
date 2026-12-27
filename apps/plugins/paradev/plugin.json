@@ -2,7 +2,10 @@
   "plugin": 1,
   "id": "paradev",
   "name": "Paradev",
-  "version": "1",
+  "title": "Paradev agents",
+  "adds": "Agents at work in the top bar, and their questions",
+  "words": ["agents", "coding"],
+  "version": "3",
   "desktop": ["superset", "paradev"],
   "run": ["./agents"],
   "reach": {
@@ -15,6 +18,7 @@
   },
   "live": {"quiet": "10m"},
   "asks": true,
+  "speaks": true,
   "finds": true,
   "agent": {"actions": [
     {"name": "agents", "description": "See the agents at work on this PC, what each is doing, and which waits for the person. Give their ids to the other actions.", "summary": "See your agents", "looks": true},

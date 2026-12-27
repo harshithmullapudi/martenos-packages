@@ -1,7 +1,13 @@
 #!/usr/bin/python3 -I
-"""Paradev's plugin (docs/apps.md): your agents at work in the top bar, their
-questions to you, and opening, starting, stopping and answering them. Paradev's
+"""Paradev's plugin (docs/apps.md): your agents at work in the top bar, what
+they say to you, and opening, starting, stopping and answering them. Paradev's
 own command is all it uses, on this PC only.
+
+It speaks for Paradev: Paradev's own notification has the first 180 characters
+of what an agent said, and goes when its window is looked at. This says all of
+it, one card for each agent, always by the same name. A question stays until
+the agent has its answer or is at work again. One that only finished is told in
+place of Paradev's own notification, never beside it, and leaves with it.
 
 That command can't follow all agents at once (2.0.24), and each call of it
 costs a quarter second of work, so this asks as little as it can:
@@ -12,9 +18,11 @@ costs a quarter second of work, so this asks as little as it can:
   each) and says the moment one is done or needs you. Others are seen at the
   next look.
 
-It can't answer a permission request either: that question only opens Paradev.
+It can't answer a permission request either: that question's one answer opens
+the agent there. Opened and left as it was, it asks again.
 """
 
+import datetime
 import json
 import os
 import re
@@ -24,8 +32,12 @@ import time
 
 LOOK, REST, SOON = 60, 600, 3       # seconds between looks: at work, else; after something happened
 WAITS, OTHERS = 3, 2                # calls at once: waits, and the rest
+HOLD = 2                            # a finished one's card, once Paradev took its own back
 RECENT = 2 * 3600                   # the first look goes this far back
 WAIT = 590
+AGAIN = 120                         # how long after you looked at it to watch whether it goes on
+OPEN = "Open in Paradev"             # the one answer to what only Paradev can be told
+MOST, START = 3900, 1500            # of a message: the most, and how much of its start when it is longer
 WORKING = {"running", "working", "starting", "busy"}
 BLOCKED = {"blocked", "waiting", "needs_input", "needs-input", "awaiting_input", "requires_action", "awaiting_permission"}
 
@@ -51,15 +63,106 @@ def table(value):
     return [v for v in value if isinstance(v, dict)] if isinstance(value, list) else []
 
 
+def ms(value):
+    """A time of Paradev's, in milliseconds: a number, or an ISO date."""
+    if isinstance(value, (int, float)):
+        return value
+    try:
+        return datetime.datetime.fromisoformat(str(value).replace("Z", "+00:00")).timestamp() * 1000
+    except ValueError:
+        return 0
+
+
+def plain(text):
+    """A message as plain words: its lines, lists and code stay, its marks go."""
+    out = []
+    for i, part in enumerate(re.split(r"^[ \t]*```.*$", text.replace("\r", ""), flags=re.M)):
+        if i % 2 == 0:                      # not code
+            part = re.sub(r"!?\[([^\]\n]*)\]\(([^)\s]*)[^)\n]*\)", lambda m: f"{m[1]} ({m[2]})" if re.match(r"https?://", m[2]) and m[2] != m[1] else m[1] or m[2], part)
+            part = re.sub(r"^[ \t]*(#{1,6}|>)[ \t]+", "", part, flags=re.M)
+            part = re.sub(r"(\*\*|__|`)(?=\S)(.+?)(?<=\S)\1", r"\2", part)
+        out.append(part)
+    return re.sub(r"\n\s*\n\s*\n", "\n\n", "".join(out)).strip()
+
+
+def fitted(text):
+    """All of it; of a very long one its start and, where the question is, its end."""
+    if len(text) <= MOST:
+        return text
+    end = MOST - START - 60
+    return f"{text[:START].rstrip()}\n\n[… {len(text) - START - end} characters left out …]\n\n{text[-end:].lstrip()}"
+
+
+OPTION = re.compile(r"\s*([-*•–]|\(?[0-9A-Za-z][.)])\s+\S")
+TO_YOU = re.compile(r"\b(you|your|shall|should|may|can|could|want|ok|okay|which|prefer)\b", re.I)
+
+
 def question_in(text):
-    """(the question, what was said before it), when a message ends in one."""
-    text = re.sub(r"```.*?```", " ", text, flags=re.S)
-    text = re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", re.sub(r"[*_`#>]+", "", text)).strip()
-    last = re.split(r"\n\s*\n", text)[-1].strip() if text else ""
-    if not last.endswith("?"):
-        return "", ""
-    asked = re.split(r"(?<=[.!?:])\s+", last)[-1].strip()
-    return asked, " ".join(text[:len(text) - len(asked)].split())[-500:]
+    """The question a message leaves you with, "" for none: its last one, when
+    nothing but its choices, or a few words more, comes after it."""
+    text = plain(re.sub(r"^[ \t]*```.*?^[ \t]*```", "", text, flags=re.S | re.M))
+    ends = [m.end() for m in re.finditer(r"[?？][\"'”’)]*(?=\s|$)", text)]
+    if not ends:
+        return ""
+    after = [line for line in text[ends[-1]:].splitlines() if line.strip()]
+    more = " ".join(line.strip() for line in after if not OPTION.match(line))
+    line = text[:ends[-1]].splitlines()[-1]
+    asked = re.split(r"(?<=\S[.!?:])\s+", re.sub(r"^\s*([-*•–]|\d+[.)])\s+", "", line))[-1].strip()
+    if more and (len(more) > 200 or not TO_YOU.search(asked)):
+        return ""                           # it answered that itself, or went on
+    return asked
+
+
+def first_line(text):
+    """What a message says first, short enough for a title."""
+    line = next((l.strip() for l in text.splitlines() if l.strip()), "")
+    one = re.split(r"(?<=[.!?])\s+", line)[0]
+    return one if len(one) <= 140 else one[:139].rstrip() + "…"
+
+
+def squashed(text):
+    return re.sub(r"[\W_]+", "", text).casefold()
+
+
+def last_of(got):
+    """How a chat agent stands, from its newest events: {text: its last message,
+    asks: what it needs your OK for, turn: how its turn ended, notice}."""
+    out, items = {"text": "", "asks": None, "turn": "", "notice": ""}, {}
+    for e in table(got.get("envelopes")) if isinstance(got, dict) else []:
+        event = e.get("event") if isinstance(e.get("event"), dict) else {}
+        item, turn = event.get("item"), event.get("turn")
+        if isinstance(turn, dict):
+            out["turn"] = str(turn.get("status") or "")
+        if not isinstance(item, dict):
+            continue
+        items[str(item.get("id") or len(items))] = item
+        if item.get("kind") == "agent_message" and isinstance(item.get("text"), str) and item["text"].strip():
+            out["text"] = item["text"]
+        elif item.get("kind") == "notice":
+            out["notice"] = str(item.get("text") or "")
+    waiting = [i for i in items.values() if i.get("kind") == "approval_request" and i.get("status") == "pending"]
+    if waiting:
+        out["asks"] = {**waiting[-1], "of": items.get(str(waiting[-1].get("targetItemId")), {})}
+    return out
+
+
+def permission(asks):
+    """(its question, the rest) of what an agent needs your OK for."""
+    words = lambda v: " ".join(str(v or "").split())
+    form = asks.get("form") if isinstance(asks.get("form"), dict) else None
+    out = []
+    if form:
+        fields = table(form.get("fields"))
+        head = words(form.get("message")) or words(asks.get("title")) or next((words(f.get("title")) for f in fields), "")
+        for f in fields:
+            choices = ", ".join(words(o.get("label")) for o in table(f.get("options")))
+            out += [x for x in (words(f.get("title")) if words(f.get("title")) != head else "", f"Choices: {choices}" if choices else "") if x]
+        return head, out
+    for line in (asks.get("title"), asks["of"].get("title"), asks.get("reason")):
+        if words(line) and words(line) not in out:
+            out.append(words(line))
+    choices = ", ".join(words(o.get("label")) for o in table(asks.get("options")))
+    return "", out + ([f"Choices: {choices}"] if choices else [])
 
 
 class Agents:
@@ -72,6 +175,7 @@ class Agents:
         self.questions = {}                     # question id -> agent id
         self.app, self.shown, self.said = False, False, ""
         self.due, self.looking, self.after = time.monotonic(), False, []
+        self.later = []                         # [(when, fn)]: what waits a moment
 
     # --- its command ---------------------------------------------------------------
 
@@ -162,7 +266,11 @@ class Agents:
             return
         for s in table(got):
             if sound(s.get("sessionId")):
-                self.saw(s["sessionId"], "session", w, s.get("title") or "", "" if s.get("closedAt") or s.get("live") is False else s.get("status"))
+                a = self.agents.get(s["sessionId"])
+                if s.get("closedAt") and a and a["state"] in ("blocked", "told"):
+                    self.leave(a)
+                else:
+                    self.saw(s["sessionId"], "session", w, s.get("title") or "", "" if s.get("closedAt") or s.get("live") is False else s.get("status"), ms(s.get("updatedAt")))
 
     def terminals(self, got):
         """The agents that run in a terminal: all of them, in one answer."""
@@ -178,17 +286,23 @@ class Agents:
         for a in [a for a in self.agents.values() if a["kind"] == "terminal" and a["id"] not in there]:
             self.leave(a)
 
-    def saw(self, ident, kind, w, title, status):
+    def agent(self, ident, kind, w, title, state):
+        a = self.agents[ident] = {"id": ident, "kind": kind, "workspace": w["id"], "name": " ".join(str(w.get("name") or title or "An agent").split())[:60],
+                                  "title": " ".join(str(title).split())[:60], "project": str(w.get("projectName") or ""), "state": state, "since": time.time(), "waiting": None,
+                                  "at": 0, "notes": set()}      # notes: Paradev's own notifications that are about it
+        return a
+
+    def saw(self, ident, kind, w, title, status, at=0):
         state = "working" if status in WORKING else "blocked" if status in BLOCKED else "idle"
         a = self.agents.get(ident)
         if a is None:
             if state == "idle":
                 return
-            a = self.agents[ident] = {"id": ident, "kind": kind, "workspace": w["id"], "name": " ".join(str(w.get("name") or title or "An agent").split())[:60],
-                                      "title": " ".join(str(title).split())[:60], "project": str(w.get("projectName") or ""), "state": "working", "since": time.time(), "waiting": None}
+            a = self.agent(ident, kind, w, title, "working")
             if state == "working":
                 self.when(a)
-        self.now(a, state)
+        news, a["at"] = at != a["at"], at
+        self.now(a, state, news)
 
     def when(self, a):
         """When its turn began: asked once, as it is first seen."""
@@ -204,19 +318,23 @@ class Agents:
                     return
         self.call(["sessions", "read", "--local", "--workspace", a["workspace"], "--session", a["id"], "--limit", "20"], came)
 
-    def now(self, a, state):
-        """What it is doing changed, or didn't."""
-        was, a["state"] = a["state"], state
+    def now(self, a, state, news=False):
+        """What it is doing changed, or didn't. news: something happened to it
+        since, though it stands still: its card may say something else now."""
+        was = a["state"]
         if state == "working":
+            a["state"] = state
             if was != "working":
                 a["since"] = time.time()
                 self.settled(a)
             self.watch()
         elif was == "working":
-            if state == "blocked":
-                self.ask(a, f"{self.called(a)} needs your OK", "Open Paradev to see what it wants to do, and allow it or not.", False)
-            else:
-                self.finished(a)
+            a["state"] = "idle"
+            self.ended(a, state == "blocked")
+        elif news and a["kind"] == "session":
+            self.ended(a, state == "blocked")
+        elif a["kind"] == "terminal" and state == "idle":
+            self.leave(a)
         self.show()
 
     def watch(self):
@@ -238,41 +356,155 @@ class Agents:
             a["waiting"] = self.call(["agents", "wait", "--local", "--workspace", a["workspace"], "--" + a["kind"], a["id"], "--until", "settled", "--timeout", str(WAIT)],
                                      came, WAIT + 10, wait=True)
 
-    def finished(self, a):
-        """Done, or it ended its turn on a question for you."""
+    # --- what it says to you ----------------------------------------------------------
+
+    def ended(self, a, blocked):
+        """Its turn is over, or it needs your OK: what it says."""
         if a["kind"] != "session":
-            self.leave(a)
+            if blocked:
+                self.ask(a, "needs your OK", "Open Paradev to see what it wants to do, and allow it or not.", False, True)
+            else:
+                self.leave(a)
             return
 
         def came(got):
-            if self.agents.get(a["id"]) is not a or a["state"] != "idle":
-                return
-            asked = before = ""
-            for e in reversed(table(got.get("envelopes")) if isinstance(got, dict) else []):
-                item = (e.get("event") or {}).get("item") or {}
-                if item.get("kind") == "agent_message" and isinstance(item.get("text"), str) and item["text"].strip():
-                    asked, before = question_in(item["text"])
-                    break
-            if asked:
-                self.ask(a, f"{self.called(a)}: {asked}", before, True)
+            if self.agents.get(a["id"]) is a and a["state"] != "working":
+                self.tell(a, last_of(got), blocked)
                 self.show()
-            else:
-                self.leave(a)
-                self.show()
-        self.call(["sessions", "read", "--local", "--workspace", a["workspace"], "--session", a["id"], "--limit", "30"], came)
+        self.call(self.reading(a["workspace"], a["id"]), came)
 
-    def ask(self, a, title, body, write):
-        ident = f"{a['id']}/{int(time.time() * 1000)}"
-        self.questions[ident] = a["id"]
-        a["question"], a["asked"] = ident, title
-        a["state"] = "blocked"
-        say("ask", id=ident, title=title, body=body, write=write)
+    def reading(self, workspace, session):
+        return ["sessions", "read", "--local", "--workspace", workspace, "--session", session, "--limit", "30"]
+
+    def tell(self, a, last, blocked):
+        """Puts it on its card: what it needs from you, or, in place of
+        Paradev's own notification, that it is done."""
+        text = plain(last["text"])
+        asked = question_in(last["text"])
+        if last["turn"] == "interrupted" and not last["asks"]:
+            self.leave(a)                       # you stopped it, and its list may still say it waits
+        elif last["asks"] or (blocked and not asked):
+            head, rest = permission(last["asks"]) if last["asks"] else ("", ["Open Paradev to see what it wants to do, and allow it or not."])
+            self.ask(a, head or "needs your OK", "\n".join([*rest, "It can only be answered in Paradev."] if last["asks"] else rest), False, True)
+        elif asked and last["turn"] != "failed":
+            self.ask(a, asked, fitted(text), True, True)
+        elif not a["notes"] or not (text or last["notice"]):
+            self.leave(a)
+        elif last["turn"] == "failed":
+            self.ask(a, "stopped with an error", fitted(plain(last["notice"]) or text), True, False)
+        else:
+            head = first_line(text)
+            self.ask(a, head, "" if text == head else fitted(text), True, False)
+
+    def ask(self, a, words, body, write, waits):
+        """One card for each agent: its next words take the place of these."""
+        a.setdefault("as", self.called(a))
+        title = f"{a['as']}: {words}"[:200]
+        a["state"] = "blocked" if waits else "told"
+        if not a.get("question") or a["card"] != (title, body, write):
+            self.questions.pop(a.get("question"), None)
+            a["question"], a["asked"], a["card"] = f"{a['id']}/{int(time.time() * 1000)}", title, (title, body, write)
+            self.questions[a["question"]] = a["id"]
+        say("ask", id=a["question"], card=a["id"], title=title, body=body, write=write, options=[OPEN] if waits and not write else [], do="open", **{"with": {"agent": a["id"]}, "for": sorted(a["notes"])})
 
     def settled(self, a):
         """Its question is over: answered, here or in Paradev."""
+        a["notes"] = set()
+        a.pop("as", None)
         ident = a.pop("question", None)
         if ident and self.questions.pop(ident, None):
             say("unask", id=ident)
+
+    # Paradev's own notification: "<project> › <workspace>", then "<agent> · <how
+    # it ended>" and the start of what it said. Which agent it is about is known
+    # by those words; when it isn't, Paradev's own shows as ever.
+
+    def app_said(self, m, again=False):
+        n, body = m["n"], m["body"].split("\n", 1)
+        project, _, name = m["title"].rpartition(" › ")
+        fits = [i for i, (own, of) in self.names.items() if own == " ".join(name.split())[:80] and (not project or not of or of == project)]
+        if not fits:
+            say("pass", n=n) if again else self.look(lambda: self.app_said(m, True))
+            return
+        said = squashed(body[1] if len(body) > 1 else "")
+        said = "" if said == "openworkspace" else said[:60]
+        left, about = min(3, len(fits)), []
+
+        def none():
+            nonlocal left
+            left -= 1
+            if left > 0:
+                return
+            # Its words say nothing of which: the only one that just stopped.
+            if not said and len(about) == 1:
+                self.speak(n, *about[0])
+                return
+            waits = [a for a in self.agents.values() if a["kind"] == "terminal" and a["workspace"] in fits and a["state"] == "blocked"]
+            if len(waits) == 1:
+                waits[0]["notes"].add(n)
+                self.ask(waits[0], "needs your OK", "\n".join([*body[1:], "It can only be answered in Paradev."]), False, True)
+            else:
+                say("pass", n=n)
+
+        def listed(w, got):
+            rows = [] if isinstance(got, Trouble) else [s for s in table(got) if sound(s.get("sessionId")) and not s.get("closedAt") and s.get("status") not in WORKING]
+            rows = sorted(rows, key=lambda s: -ms(s.get("updatedAt")))[:3]
+
+            def one():
+                if not rows:
+                    none()
+                    return
+                s = rows.pop(0)
+
+                def came(got):
+                    last = last_of(got)
+                    words = squashed(plain(last["text"])), squashed(last["notice"])
+                    if said and any(x.startswith(said) or len(said) > 20 and said in x for x in words):
+                        self.speak(n, w, s, last)
+                        return
+                    if ms(s.get("updatedAt")) > (time.time() - 120) * 1000 or last["asks"]:
+                        about.append((w, s, last))
+                    one()
+                self.call(self.reading(w["id"], s["sessionId"]), came)
+            one()
+        for i in fits[:3]:
+            w = {"id": i, "name": self.names[i][0], "projectName": self.names[i][1]}
+            self.call(["sessions", "list", "--local", "--workspace", i], lambda got, w=w: listed(w, got))
+
+    def speak(self, n, w, s, last):
+        """Paradev's own notification is about this one: its card stands in."""
+        a = self.agents.get(s["sessionId"]) or self.agent(s["sessionId"], "session", w, s.get("title") or "", "idle")
+        a["notes"].add(n)
+        a["at"] = ms(s.get("updatedAt"))
+        if a["state"] == "working":
+            a["state"] = "idle"                 # its wait says so in a moment too
+        self.tell(a, last, s.get("status") in BLOCKED)
+        if n not in a["notes"] or a["id"] not in self.agents:
+            say("pass", n=n)
+        self.show()
+
+    def app_unsaid(self, n):
+        """Paradev took its own back: you looked at it, or it says something new."""
+        for a in [a for a in self.agents.values() if n in a["notes"]]:
+            a["notes"].discard(n)
+            if a["state"] == "told":
+                # The next one, on the same card, may be on its way.
+                self.later.append((time.monotonic() + HOLD, lambda a=a: self.agents.get(a["id"]) is a and a["state"] == "told" and not a["notes"] and (self.leave(a), self.show())))
+            elif a["state"] == "blocked":
+                self.goes_on(a)
+
+    def goes_on(self, a):
+        """You are at it, maybe answering there: seen soon, for a little while."""
+        if a["waiting"] or sum(1 for b in self.agents.values() if b["waiting"]) >= WAITS:
+            return
+
+        def came(got):
+            a["waiting"] = None
+            if self.agents.get(a["id"]) is a and not isinstance(got, Trouble) and got.get("state") in WORKING:
+                self.now(a, "working")
+            self.watch()
+        a["waiting"] = self.call(["agents", "wait", "--local", "--workspace", a["workspace"], "--" + a["kind"], a["id"], "--until", "working", "--timeout", str(AGAIN)],
+                                 came, AGAIN + 10, wait=True)
 
     def leave(self, a):
         self.settled(a)
@@ -286,9 +518,10 @@ class Agents:
     # --- what you see --------------------------------------------------------------------
 
     def called(self, a):
-        """Its workspace's name; with another there, its own title."""
+        """Its workspace's name; with another there, its own title too. The
+        same as long as it has a card."""
         several = sum(1 for b in self.agents.values() if b["workspace"] == a["workspace"]) > 1
-        return a["title"] if several and a["title"] else a["name"]
+        return a.get("as") or (f"{a['name']} · {a['title']}" if several and a["title"] and a["title"] != a["name"] else a["name"])
 
     def show(self):
         """One live thing for all of them; whoever waits for you first."""
@@ -338,7 +571,7 @@ class Agents:
         def fits(name):
             own = re.split(r"[\s/_.-]+", name.casefold())
             return all(any(w.startswith(t) for w in own) for t in typed)
-        rows = [{"title": self.called(a), "line": "waits for you" if a["state"] == "blocked" else "an agent works here", "glyph": "terminal", "needsYou": a["state"] == "blocked",
+        rows = [{"title": self.called(a), "line": "waits for you" if a["state"] == "blocked" else "finished" if a["state"] == "told" else "an agent works here", "glyph": "terminal", "needsYou": a["state"] == "blocked",
                  "do": "open", "with": {"agent": a["id"]}} for a in self.agents.values() if fits(f"{a['name']} {a['title']}")]
         busy = {a["workspace"] for a in self.agents.values()}
         spaces = sorted((i for i, (name, _p) in self.names.items() if i not in busy and fits(name)), key=lambda i: -(self.spaces.get(i) or 0))
@@ -360,7 +593,7 @@ class Agents:
             return came
         place = lambda a: ["--local", "--workspace", a["workspace"], "--" + a["kind"], a["id"]]
         if name == "agents":
-            self.look(lambda: did({"agents": [{"id": a["id"], "name": self.called(a), "project": a["project"], "state": "waits for the person" if a["state"] == "blocked" else "working",
+            self.look(lambda: did({"agents": [{"id": a["id"], "name": self.called(a), "project": a["project"], "state": {"blocked": "waits for the person", "told": "finished"}.get(a["state"], "working"),
                                                "minutes": int((time.time() - a["since"]) / 60), **({"question": a["question"], "asks": a["asked"]} if a.get("question") else {})}
                                               for a in self.agents.values()]}))
         elif name == "open" and args.get("workspace"):
@@ -376,8 +609,7 @@ class Agents:
                 did(open="")
                 return
             a = self.find(args["agent"])
-            words = ["sessions", "open", *place(a)] if a["kind"] == "session" else ["workspaces", "open", a["workspace"], "--local"]
-            self.call([*words, "--print"], then(lambda got: did({"opened": self.called(a)}, open=str(got.get("url") or ""))), during=n)
+            self.opening(a, then(lambda got: did({"opened": self.called(a)}, open=str(got.get("url") or ""))), n)
         elif name == "stop":
             a = self.find(args["agent"])
 
@@ -392,9 +624,24 @@ class Agents:
             if a is None:
                 raise Trouble("It was answered already.")
 
-            def sent(_got):
+            def over():
                 self.questions.pop(args["question"], None)
                 a.pop("question", None)
+                a.pop("as", None)
+                a["notes"] = set()
+
+            def opened(got):
+                over()
+                self.goes_on(a)
+                self.later.append((time.monotonic() + AGAIN, lambda: self.agents.get(a["id"]) is a and a["state"] == "blocked" and not a.get("question") and self.ended(a, True)))
+                did({"opened": self.called(a)}, open=str(got.get("url") or ""))
+
+            if args["answer"] == OPEN and a["state"] == "blocked" and not a["card"][2]:     # it takes no words: the host sees to that
+                self.opening(a, then(opened), n)
+                return
+
+            def sent(_got):
+                over()
                 a["state"], a["since"] = "working", time.time()
                 self.watch()
                 self.show()
@@ -402,6 +649,10 @@ class Agents:
             self.call(["sessions", "send", *place(a), "--prompt=" + args["answer"]], then(sent), during=n)
         elif name == "start":
             self.start(args, n, then, did)
+
+    def opening(self, a, then, n):
+        words = ["sessions", "open", "--local", "--workspace", a["workspace"], "--session", a["id"]] if a["kind"] == "session" else ["workspaces", "open", a["workspace"], "--local"]
+        self.call([*words, "--print"], then, during=n)
 
     def start(self, args, n, then, did):
         name = " ".join((args.get("name") or args["task"]).split())[:50]
@@ -436,6 +687,10 @@ class Agents:
             self.app = bool(m["app"])
             if self.app:
                 self.soon()
+        elif "said" in m:
+            self.app_said(m["said"])
+        elif "unsaid" in m:
+            self.app_unsaid(m["unsaid"])
         elif m.get("do") == "find":
             say("found", n=m["n"], rows=self.find_rows(m["with"]["text"]))
         elif "do" in m:
@@ -455,7 +710,10 @@ class Agents:
             if at - minute >= 60:
                 minute = at
                 self.show()                   # the minutes in its lines
-            wait = min(self.due, minute + 60 if self.shown else self.due) - at
+            now, self.later = [fn for when, fn in self.later if when <= at], [x for x in self.later if x[0] > at]
+            for fn in now:
+                fn()
+            wait = min(self.due, minute + 60 if self.shown else self.due, *(when for when, _fn in self.later)) - at
             if not select.select([fd], [], [], max(0, wait))[0]:
                 continue
             data = os.read(fd, 1 << 20)

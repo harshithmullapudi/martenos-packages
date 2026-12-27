@@ -2,7 +2,10 @@
   "plugin": 1,
   "id": "spotify",
   "name": "Spotify",
-  "version": "1",
+  "title": "Spotify controls",
+  "adds": "Play, skip and search from Ask",
+  "words": ["music", "songs"],
+  "version": "2",
   "desktop": ["com.spotify.Client", "spotify", "spotify-launcher"],
   "live": {"music": "spotify"},
   "agent": {"actions": [
