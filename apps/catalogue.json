@@ -1,8 +1,8 @@
 {
  "what": "marten-os-apps",
  "format": 1,
- "number": 4,
- "generatedAt": "2026-12-27T20:32:32Z",
+ "number": 5,
+ "generatedAt": "2026-12-28T04:48:46Z",
  "categories": [
   "Productivity",
   "Developer Tools",
@@ -840,7 +840,77 @@
     }
    },
    "forget": []
+  },
+  {
+   "id": "apple",
+   "name": "Apple",
+   "description": "AirPods and Magic devices",
+   "author": "Marten OS",
+   "category": "Hardware",
+   "tags": [
+    "airpods",
+    "battery",
+    "noise",
+    "transparency",
+    "keyboard",
+    "trackpad"
+   ],
+   "repo": "https://github.com/harshithmullapudi/martenos-packages",
+   "license": "Open source, MIT",
+   "addedAt": "2026-12-27",
+   "updatedAt": "2026-12-28",
+   "needs": "1.0.8",
+   "look": {
+    "glyph": "head",
+    "tint": "sky"
+   },
+   "chips": [
+    "x86_64"
+   ],
+   "short": "can talk to your AirPods over Bluetooth",
+   "reach": [
+    {
+     "glyph": "bt",
+     "text": "Your Bluetooth devices: their names and batteries, and your AirPods' noise control"
+    },
+    {
+     "glyph": "globe",
+     "text": "It may use the internet, because Bluetooth comes with it. It doesn't"
+    },
+    {
+     "glyph": "lock",
+     "text": "Not your files",
+     "no": true
+    }
+   ],
+   "source": {
+    "name": "Marten OS",
+    "text": "Made by us"
+   },
+   "goes": "The plugin",
+   "stays": "Your devices, paired as they are",
+   "for": "Marten OS",
+   "desktop": "martenos-apps",
+   "plugin": {
+    "id": "apple",
+    "version": "1",
+    "repo": "https://github.com/harshithmullapudi/martenos-packages",
+    "commit": "259b89061d198728dbec776df564f1d65f4f612f",
+    "path": "apps/plugins/apple",
+    "files": {
+     "apple": {
+      "sha256": "b23144c3bae5b9dc6bc45c93b3ed34b123ac92fbf6d9225120a9ce42470b386e",
+      "run": true
+     },
+     "plugin.json": {
+      "sha256": "c517151a71e4839a6175c69f7d8c9fafedc520ad1850d92ed8d477936ad9f76c"
+     }
+    }
+   },
+   "get": {
+    "from": "plugin"
+   }
   }
  ],
- "commit": "9187847a14aea9e1ae4e90380e8b794d94865a53"
+ "commit": "259b89061d198728dbec776df564f1d65f4f612f"
 }
