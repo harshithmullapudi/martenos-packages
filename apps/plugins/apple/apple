@@ -1,0 +1,519 @@
+#!/usr/bin/python3 -IS
+"""Apple (docs/apps.md, "Apple"): how full your AirPods, Magic
+Keyboard, Trackpad and Mouse are, and the AirPods' noise control.
+
+The kernel says the battery of what you type and point with. AirPods say theirs
+on a Bluetooth channel of their own, which they also take orders on. Which
+device is which, bluetoothd says, through the host. The channel is opened only
+to a device bluetoothd says is Apple's and for sound; nothing goes online."""
+import array, errno, fcntl, json, math, os, select, socket, struct, sys, time, zlib
+
+SYS, SPACE = "/sys", "/space"
+LOOK, REST = 4, 60                       # seconds between looks: at who is connected, and at the batteries
+CHANNEL = 0x1001
+HELLO = bytes.fromhex("00000400010002000000000000000000")
+FEATURES = bytes.fromhex("040004004d00ff00000000000000")
+LISTEN = bytes.fromhex("040004000f00ffffffff")
+HEAD = b"\x04\x00\x04\x00"
+BATTERY, CONTROL, ABOUT = 0x04, 0x09, 0x1d        # what a message is about
+MODE, AWARE, MAY_OFF = 0x0d, 0x28, 0x34           # and what a control is
+# The third: beside two others there is room for this much, and Marten OS 1.0.8 shows no words that don't fit.
+MODES = {1: ("off", "Noise control off", "Off"), 2: ("cancel", "Noise cancellation", "Cancel"), 3: ("transparency", "Transparency", "Transparent"), 4: ("adaptive", "Adaptive", "Adaptive")}
+PARTS = {1: "AirPods", 4: "Left", 2: "Right", 8: "Case"}  # 1: the whole headset, which is how the Max say it
+# Those with Adaptive. None of them says so itself.
+ADAPTIVE = {"A2698", "A2699", "A2931", "A3047", "A3048", "A3049", "A3055", "A3056", "A3057", "A3063", "A3064", "A3065", "A3454"}
+KINDS = (("Keyboard", "kbd"), ("Trackpad", "trackpad"), ("Mouse", "mouse"))
+TRIES = (1, 3, 8, 20, 60)                # seconds before each try to open the channel
+LOW = 15
+# The desktop's own pictures (shell/Ui/pixels.js), and a bud and a case: 16 rows of 16 dots.
+GLYPHS = {"head": "000007e01ff8381c700e6006600660067c3e7c3e7c3e7c3e7c3e3c3c00000000",
+         "kbd": "0000000000003ffc7ffe6db67ffe76da7ffe781e7ffe3ffc0000000000000000",
+         "trackpad": "0000000000003ffc7ffe7ffe7fce7f867f867fce7ffe7ffe3ffc000000000000",
+         "mouse": "00000c301db83dbc3dbc3c3c300c3ffc3ffc3ffc3ffc3ffc3ffc1ff80ff00000",
+         "bolt": "0000007800f001e003c007800ffc1ff800f001e003c0078007000e000c000000",
+         "left": "000000000f801fc03fe03fe03fe01fe00fe001e001e001e001e001e000c00000",
+         "right": "0000000001f003f807fc07fc07fc07f807f00780078007800780078003000000",
+         "case": "0000000000003ffc7ffe7ffe7ffe00007e7e7ffe7ffe7ffe7ffe3ffc00000000"}
+CARD, GAP, RING, LINES = 292, 12, 52, 38  # how wide a card is inside, between two side by side, a ring, and two lines of words
+INK, TRACK, GREEN, RED = (245, 245, 245), (48, 48, 48), (72, 199, 116), (255, 99, 80)     # a card is dark in both modes
+
+
+def drawn(glyph, part, charging, cell, alone=False, size=3 * RING):
+    """A PNG as wide as its `cell`: a ring as full as the battery round what it
+    is, at the cell's left; one `alone` at its right, as tall as the words beside
+    it. Green while it charges, red when nearly empty."""
+    wide, dots = round(size * cell / (LINES if alone else RING)), [int(GLYPHS[glyph][i:i + 4], 16) for i in range(0, 64, 4)]
+    half, thick, dot = size / 2, size * 0.09, round(size * 0.42 / 16)
+    mid, first, start = half - 1 - thick / 2, round(half - 8 * dot), wide - size if alone else 0
+    colour = GREEN if charging else RED if part <= LOW / 100 else INK
+    end = 2 * math.pi * part
+    tips = [(mid * math.sin(a), -mid * math.cos(a)) for a in (0, end)] if part > 0 else []
+    rows = []
+    for y in range(size):
+        row = bytearray(4 * wide)
+        for x in range(size):
+            dx, dy = x + .5 - half, y + .5 - half
+            edge = min(1, thick / 2 - abs(math.hypot(dx, dy) - mid) + .5)
+            if edge > 0:
+                on = 1 if tips and math.atan2(dx, -dy) % (2 * math.pi) <= end else 0
+                for tx, ty in tips:                  # its ends are round
+                    on = max(on, min(1, thick / 2 - math.hypot(dx - tx, dy - ty) + .5))
+                row[4 * (start + x):4 * (start + x) + 4] = bytes([*(round(t + (c - t) * on) for t, c in zip(TRACK, colour)), round(255 * edge)])
+            else:
+                column, line = (x - first) // dot, (y - first) // dot
+                if 0 <= column < 16 and 0 <= line < 16 and dots[line] >> 15 - column & 1:
+                    row[4 * (start + x):4 * (start + x) + 4] = bytes([*INK, 255])
+        rows.append(b"\0" + row)
+    piece = lambda kind, data: struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data))
+    return b"\x89PNG\r\n\x1a\n" + piece(b"IHDR", struct.pack(">2I5B", wide, size, 8, 6, 0, 0, 0)) + piece(b"IDAT", zlib.compress(b"".join(rows))) + piece(b"IEND", b"")
+
+
+def say(**line):
+    sys.stdout.write(json.dumps(line, separators=(",", ":")) + "\n")
+    sys.stdout.flush()
+
+
+def read(path):
+    try:
+        with open(path, encoding="utf-8", errors="replace") as f:
+            return f.read().strip()
+    except OSError:
+        return ""
+
+
+def connected():
+    """The addresses with an open Bluetooth connection, from the kernel."""
+    out = set()
+    try:
+        with socket.socket(socket.AF_BLUETOOTH, socket.SOCK_RAW, socket.BTPROTO_HCI) as s:
+            for name in os.listdir(SYS + "/class/bluetooth"):
+                if not name[3:].isdigit():
+                    continue
+                room = array.array("B", struct.pack("HH", int(name[3:]), 20) + bytes(16 * 20))
+                try:
+                    fcntl.ioctl(s, 0x800448D4, room, True)       # HCIGETCONNLIST
+                except OSError:
+                    continue                                     # that adapter is off
+                for i in range(struct.unpack_from("HH", room)[1]):
+                    out.add(":".join(f"{b:02X}" for b in reversed(room[6 + 16 * i:12 + 16 * i])))
+    except OSError:
+        pass                                                     # no Bluetooth here
+    return out
+
+
+def typed():
+    """[(name, percent, charging, glyph)] of Apple's keyboards, trackpads and mice."""
+    out = []
+    try:
+        there = sorted(os.listdir(SYS + "/class/power_supply"))
+    except OSError:
+        there = []
+    for name in there:
+        folder = f"{SYS}/class/power_supply/{name}"
+        maker = os.path.basename(os.path.realpath(folder + "/device")).split(":")
+        full = read(folder + "/capacity")
+        if len(maker) == 3 and maker[1] in ("004C", "05AC") and full.isdigit():
+            called = read(folder + "/model_name") or "Apple device"
+            out.append((called, min(int(full), 100), read(folder + "/status") in ("Charging", "Full"), next((g for k, g in KINDS if k.lower() in called.lower()), "bolt")))
+    return out
+
+
+class Pods:
+    """One pair of AirPods, or the Max."""
+
+    def __init__(self, address):
+        self.address, self.name, self.told = address, "AirPods", None    # told: what bluetoothd says is left
+        self.clear()
+
+    def clear(self):
+        self.sock, self.opening, self.greeted, self.tries, self.due = None, False, False, 0, None
+        self.parts, self.mode, self.model, self.aware, self.may_off, self.wanted = {}, 0, "", None, True, 0
+
+    def drop(self):
+        """The channel ended; another try, while there is one left."""
+        if self.sock:
+            self.sock.close()
+        tries = self.tries
+        self.clear()
+        self.tries = tries
+        self.due = time.monotonic() + TRIES[tries] if tries < len(TRIES) else None
+
+    def open(self):
+        self.tries, self.due = self.tries + 1, None
+        try:
+            self.sock = socket.socket(socket.AF_BLUETOOTH, socket.SOCK_SEQPACKET | socket.SOCK_NONBLOCK, socket.BTPROTO_L2CAP)
+            went = self.sock.connect_ex((self.address, CHANNEL))
+        except OSError:
+            return self.drop()
+        if went not in (0, errno.EINPROGRESS, errno.EAGAIN):
+            return self.drop()
+        self.opening = True
+        self.due = time.monotonic() + 15
+
+    def opened(self):
+        if self.sock.getsockopt(socket.SOL_SOCKET, socket.SO_ERROR):
+            return self.drop()
+        self.opening = False
+        self.due = time.monotonic() + 15        # it answers by then, or it is tried again
+        self.send(HELLO)
+
+    def send(self, message):
+        try:
+            self.sock.send(message)
+            return True
+        except (OSError, AttributeError):
+            return False
+
+    def control(self, what, value):
+        return self.send(HEAD + bytes([CONTROL, 0, what, value, 0, 0, 0]))
+
+    def hear(self):
+        try:
+            m = self.sock.recv(4096)
+        except BlockingIOError:
+            return
+        except OSError:
+            m = b""
+        if not m:
+            return self.drop()
+        if not self.greeted:
+            self.greeted, self.due = True, None
+            self.send(FEATURES)
+            self.send(LISTEN)
+        self.take(m)
+
+    def take(self, m):
+        """One message. What isn't known, or is cut short, is let go."""
+        if m[:4] != HEAD or len(m) < 8:
+            return
+        if m[4] == BATTERY:
+            for i in range(m[6]):
+                part = m[7 + 5 * i:12 + 5 * i]
+                if len(part) == 5 and part[0] in PARTS:
+                    if part[3] == 4 or part[2] > 100:            # that one isn't there now
+                        self.parts.pop(part[0], None)
+                    else:
+                        self.parts[part[0]] = (part[2], part[3] == 1)
+            self.tries = 0                                       # it works
+        elif m[4] == CONTROL:
+            if m[6] == MODE and m[7] in MODES:
+                self.mode = m[7]
+            elif m[6] == AWARE and m[7] in (1, 2):
+                self.aware = m[7] == 1
+            elif m[6] == MAY_OFF:
+                self.may_off = m[7] != 2
+        elif m[4] == ABOUT:
+            words = m[11:].split(b"\0")                          # its name, its model, and numbers of its own we leave alone
+            if len(words) > 2 and words[1][:1] == b"A":
+                self.model = words[1].decode("ascii", "replace")
+
+    def modes(self):
+        if not self.mode:
+            return []
+        return [n for n in MODES if n == self.mode or (n != 1 or self.may_off) and (n != 4 or self.model in ADAPTIVE)]
+
+    def full(self):
+        """(percent, charging) of what you wear, the emptier of two."""
+        worn = [self.parts[p] for p in (1, 2, 4) if p in self.parts]
+        return min(worn, default=(self.told, False) if self.told is not None else None)
+
+
+class Devices:
+    def __init__(self):
+        self.pods, self.here, self.typed = {}, set(), []
+        self.shows, self.card, self.said = "headphones", False, {}
+        self.count, self.runs = 0, {}                    # the host's answers waited for: number -> what to do with it
+        self.asking, self.again = [], [0.0]               # devices to ask about, and when to ask again
+        self.rings = {}                                  # the pictures there are: what is in one -> its name
+        self.waits = []                                  # orders not yet followed: (n, pods, is it so, by when, what if not)
+
+    def tell(self, what, **line):
+        if self.said.get(what) != line:
+            self.said[what] = line
+            say(say=what, **line)
+
+    # --- which devices there are ------------------------------------------------------
+
+    def run(self, command, then, **more):
+        self.count += 1
+        self.runs[self.count] = then
+        say(say="run", n=self.count, command=command, **{"seconds": 10, **more})
+
+    def ask(self):
+        """Who is paired, from bluetoothd."""
+        if not self.runs:
+            self.run(["bluetoothctl", "devices", "Paired"], self.listed)
+
+    def listed(self, m):
+        if m["code"] != 0:
+            return
+        self.asking = [w[1] for w in (line.split(" ", 2) for line in m["out"].splitlines()) if len(w) > 1 and w[0] == "Device"][:30]
+        for gone in set(self.pods) - set(self.asking):
+            self.pods.pop(gone).drop()
+        self.next()
+
+    def next(self):
+        if self.asking:
+            address = self.asking.pop(0)
+            self.run(["bluetoothctl", "info", address], lambda m: self.known(address, m))
+        else:
+            self.show()
+
+    def known(self, address, m):
+        """What bluetoothd says of one: only Apple's, and only for sound, is ours."""
+        got = {}
+        for line in m["out"].splitlines():
+            key, _, value = line.strip().partition(": ")
+            got.setdefault(key, value.strip())
+        if got.get("Icon", "").startswith("audio-") and "v004C" in got.get("Modalias", ""):
+            p = self.pods.get(address)
+            if p is None:
+                p = self.pods[address] = Pods(address)
+            p.name = got.get("Alias") or p.name
+            left = got.get("Battery Percentage", "").partition("(")[2].rstrip(")")
+            p.told = int(left) if left.isdigit() and int(left) <= 100 else None
+            if address in self.here and not p.sock and p.due is None and p.tries == 0:
+                p.due = time.monotonic() + TRIES[0]
+        self.next()
+
+    def look(self):
+        now = connected()
+        if now != self.here:
+            for address, p in self.pods.items():
+                if address not in now:
+                    p.drop()
+                    p.clear()
+            self.here = now
+            t = time.monotonic()
+            self.again = [t, t + 3, t + 10]              # bluetoothd knows more a moment later
+
+    # --- what is shown ----------------------------------------------------------------
+
+    def on(self):
+        return [p for a, p in self.pods.items() if a in self.here]
+
+    @staticmethod
+    def words(p):
+        full = p.full()
+        return ", ".join(w for w in (f"{full[0]}%" + (" and charging" if full[1] else "") if full else "", MODES[p.mode][1] if p.mode else "") if w)
+
+    def show(self):
+        on = self.on()
+        worn = [(p.full(), p.name) for p in on if p.full()]
+        all_ = worn + [((full, charging), name) for name, full, charging, _ in self.typed]
+        low = min((x for x in all_ if x[0][0] <= LOW and not x[0][1]), default=None)
+        first = min(worn if self.shows == "headphones" else all_, default=None)
+        word = "" if self.shows == "icon" or first is None else f"{first[0][0]}%"
+        if low:
+            title, line = "Nearly empty", f"{low[1]}: {low[0][0]}%"
+        elif on:
+            title, line = on[0].name, MODES[on[0].mode][1] if on[0].mode else "Connected"
+        else:
+            title, line = "Apple", f"{len(self.typed)} connected" if self.typed else "Nothing is connected"
+        self.tell("status", word=word, title=title, line=line, needsYou=bool(low))
+        self.tell("view", id="main", blocks=self.blocks(on, bool(low)))
+
+    def blocks(self, on, low):
+        typed = [(glyph, full, charging, self.short(name, glyph)) for name, full, charging, glyph in self.typed]
+        out = []
+        for p in on:
+            if len(on) > 1 or low:
+                out.append({"kind": "heading", "text": p.name})
+            worn = [({1: "head", 2: "right", 4: "left", 8: "case"}[n], *p.parts[n], PARTS[n]) for n in (1, 4, 2, 8) if n in p.parts]
+            if not worn and p.full():
+                worn = [("head", *p.full(), "AirPods")]
+            if len(on) == 1 and len(worn) < 2:           # one battery: the others fit beside it
+                worn, typed = worn + typed, []
+            out += self.batteries(worn) + self.controls(p)
+        if typed:
+            rings = self.batteries(typed)
+            out += [{"kind": "group", "blocks": rings}] if on else rings
+        rows = [{"title": p.name, "line": "Not connected", "glyph": "head", "button": {"do": "connect", "with": {"device": p.address}, "text": "Connect"}} for p in self.pods.values() if p not in on]
+        if rows:
+            out.append({"kind": "list", "rows": rows})
+        if not self.pods:
+            out.append({"kind": "text", "quiet": True, "text": "To add AirPods, hold their button until the light flashes white, then pair them in Settings › Bluetooth."})
+        return out
+
+    def short(self, name, glyph):
+        """"Keyboard", while there is one."""
+        alone = sum(g == glyph for *_, g in self.typed) == 1
+        return next((k for k, g in KINDS if g == glyph and alone), name)
+
+    def ring(self, glyph, full, charging, cell, alone=False):
+        """The name of its picture, drawn once."""
+        key = (glyph, full, charging, cell, alone)
+        if key not in self.rings:
+            if len(self.rings) >= 60:                    # the space has an end; the desktop has its own copies
+                for old in list(self.rings)[:30]:
+                    os.unlink(self.rings.pop(old))
+            path = f"{SPACE}/{glyph}-{full}-{int(charging)}-{int(cell)}-{int(alone)}.png"
+            with open(path, "wb") as f:
+                f.write(drawn(glyph, full / 100, charging, cell, alone))
+            self.rings[key] = path
+        return self.rings[key]
+
+    def batteries(self, all_):
+        """[(glyph, percent, charging, name)], three side by side: a ring each, and under it how full."""
+        out = []
+        says = lambda full, charging, name: f"{name}: {full}%" + (", charging" if charging else "")
+        for i in range(0, len(all_), 3):
+            some = all_[i:i + 3]
+            cell = (CARD - GAP * (max(len(some), 2) - 1)) / max(len(some), 2)
+            rings = [{"kind": "picture", "file": self.ring(g, full, charging, cell, len(some) == 1), "alt": says(full, charging, name)} for g, full, charging, name in some]
+            words = [{"kind": "text", "text": f"{full}%\n{name}"} for _, full, _, name in some]
+            if len(some) == 1:
+                out.append({"kind": "group", "across": True, "blocks": words + rings})
+            else:
+                out += [{"kind": "group", "across": True, "blocks": rings}, {"kind": "group", "across": True, "blocks": words}]
+        return out
+
+    @staticmethod
+    def controls(p):
+        out, buttons, its = [], [], {"device": p.address}
+        if p.mode:
+            modes = p.modes()
+            if len(modes) > 3:                           # no room for a fourth
+                modes.remove(1)
+                buttons = [] if p.mode == 1 else [{"do": "noise", "with": {**its, "choice": "off"}, "text": "Noise control off"}]
+            out.append({"kind": "choice", "title": "Noise control", "choices": [{"id": MODES[n][0], "text": MODES[n][2]} for n in modes], "chosen": MODES[p.wanted or p.mode][0], "do": "noise", "with": its})
+        elif not p.sock and p.due is None:
+            out.append({"kind": "text", "quiet": True, "text": "They play, but don't answer about noise control. Disconnect them and connect them again."})
+        if p.aware is not None:
+            out.append({"kind": "switch", "title": "Quieter when you talk", "on": p.aware, "do": "aware", "with": its})
+        out.append({"kind": "buttons", "buttons": [*buttons, {"do": "disconnect", "with": its, "text": "Disconnect"}]})
+        return out
+
+    # --- what is asked of it ----------------------------------------------------------
+
+    def which(self, said, among):
+        """The one that is meant, by address, name or a part of it; with no word, the first."""
+        said = str(said or "").casefold().strip()
+        return next((p for p in among if said in (p.address.casefold(), p.name.casefold())), None) or next((p for p in among if said in p.name.casefold()), None)
+
+    def act(self, m):
+        n, do, args = m["n"], m["do"], m.get("with") or {}
+        on = self.on()
+        if do == "status":
+            return say(say="did", n=n, result={
+                "airpods": [{"name": p.name, "connected": p in on, **({"noise": MODES[p.mode][0]} if p.mode else {}), **({"battery": p.full()[0]} if p.full() else {}),
+                             "parts": {"headset" if k == 1 else PARTS[k].lower(): {"battery": v[0], "charging": v[1]} for k, v in p.parts.items()}} for p in self.pods.values()],
+                "others": [{"name": name, "battery": full, "charging": charging} for name, full, charging, _ in self.typed]})
+        if do in ("connect", "disconnect"):
+            p = self.which(args.get("device"), [p for p in self.pods.values() if (p in on) == (do == "disconnect")])
+            if p is None:
+                return say(say="did", n=n, error="No AirPods are connected." if do == "disconnect" else "No other AirPods are paired with this PC. Pair them in Settings › Bluetooth.")
+
+            def ran(r):
+                if r["code"] == 0:
+                    say(say="did", n=n, result={do + "ed": p.name})
+                else:
+                    why = (r["err"].strip().splitlines() or [""])[-1].removeprefix("marten: ")
+                    say(say="did", n=n, error=why or f"{p.name} didn't {do}. Try again.")
+                self.look()
+            return self.run(["marten", "bluetooth", do, p.address], ran, **{"for": n, "seconds": 50})
+        p = self.which(args.get("device"), on)
+        if p is None:
+            return say(say="did", n=n, error="No AirPods are connected.")
+        if do == "noise":
+            value = next(k for k, v in MODES.items() if v[0] == args["choice"])
+            if value not in p.modes():
+                return say(say="did", n=n, error=f"{p.name} can't do that." if p.mode else f"{p.name} didn't answer. Disconnect them and connect them again.")
+            p.wanted = value                             # shown at once, and taken back if they don't follow
+            order, so, fault = (MODE, value), lambda: p.mode == value, f"{p.name} didn't change. Put them on, then try again."
+        elif do == "aware":
+            if p.aware is None:
+                return say(say="did", n=n, error=f"{p.name} can't do that.")
+            # It never says this one back, so what was sent is what is so.
+            order, p.aware = (AWARE, 1 if args["on"] else 2), args["on"]
+            so, fault = lambda: True, ""
+        else:
+            return say(say="did", n=n, error="It can't do that.")
+        by = 4
+        if not p.control(*order):
+            so, by, fault = lambda: False, 1, f"{p.name} didn't answer. Disconnect them and connect them again."
+        self.waits.append((n, so, time.monotonic() + by, fault))
+
+    def settle(self):
+        """Orders that were followed, and those that weren't in time."""
+        for w in self.waits[:]:
+            n, so, by, fault = w
+            if so() or time.monotonic() >= by:
+                self.waits.remove(w)
+                for p in self.pods.values() if not self.waits else ():
+                    p.wanted = 0
+                say(say="did", n=n, **({"result": {}} if so() else {"error": fault}))
+
+    def find(self, text):
+        """What you type in Ask, against what can be done now."""
+        typed = text.casefold().split()
+        fits = lambda words: typed and all(any(w.startswith(t) for w in words.casefold().split()) for t in typed)
+        rows, on = [], self.on()
+        for p in on:
+            left = self.words(p)
+            for n in p.modes():
+                if n != p.mode and fits(f"{MODES[n][1]} noise cancelling control anc airpods" if n == 2 else f"{MODES[n][1]} noise control airpods"):
+                    rows.append({"title": MODES[n][1], "line": f"{p.name}: {left}", "glyph": "head", "do": "noise", "with": {"choice": MODES[n][0], "device": p.address}})
+        for p in self.pods.values():
+            do = "disconnect" if p in on else "connect"
+            if fits(f"{do} {p.name} airpods headphones"):
+                rows.append({"title": f"{do.capitalize()} {p.name}", "line": self.words(p) if p in on else "", "glyph": "head", "do": do, "with": {"device": p.address}})
+        return rows[:6]
+
+    def hear(self, m):
+        if "ping" in m:
+            say(say="here", ping=m["ping"])
+        elif "ran" in m:
+            then = self.runs.pop(m["ran"], None)
+            if then:
+                then(m)
+        elif m.get("do") == "find":
+            say(say="found", n=m["n"], rows=self.find(m["with"]["text"]))
+        elif "do" in m:
+            self.act(m)
+        elif "card" in m:
+            self.card = m["card"] is True
+            if self.card:
+                self.typed = typed()
+                self.again.append(time.monotonic())
+        elif "settings" in m:
+            self.shows = m["settings"].get("shows", self.shows)
+
+    def keep(self):
+        say(say="ready")
+        rest, looked, counted = b"", float("-inf"), float("-inf")
+        while True:
+            now = time.monotonic()
+            if now - looked >= LOOK:
+                looked = now
+                self.look()
+            if now - counted >= REST:
+                counted, self.typed = now, typed()
+            if not self.runs and any(t <= now for t in self.again):
+                self.again = [t for t in self.again if t > now]
+                self.ask()
+            for a, p in self.pods.items():
+                if a in self.here and p.due is not None and p.due <= now:
+                    p.drop() if p.sock else p.open()
+            self.settle()
+            self.show()
+            socks = {p.sock: p for p in self.pods.values() if p.sock}
+            dues = [looked + LOOK, counted + REST, *(p.due for p in self.pods.values() if p.due), *(w[2] for w in self.waits), *(self.again if not self.runs else [])]
+            wait = max(0.0, min(dues) - time.monotonic())
+            hears, opens, _ = select.select([0, *(s for s, p in socks.items() if not p.opening)], [s for s, p in socks.items() if p.opening], [], wait)
+            for s in opens:
+                socks[s].opened()
+            for s in hears:
+                if s != 0:
+                    socks[s].hear()
+                    continue
+                data = os.read(0, 65536)
+                if not data:
+                    return
+                *lines, rest = (rest + data).split(b"\n")
+                for line in lines:
+                    self.hear(json.loads(line))
+
+
+if __name__ == "__main__":
+    Devices().keep()

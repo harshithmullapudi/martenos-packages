@@ -1,0 +1,31 @@
+{
+  "plugin": 1,
+  "id": "apple",
+  "name": "Apple",
+  "adds": "AirPods' battery and noise control, and your keyboard's",
+  "words": ["airpods", "airpods max", "transparency", "noise", "battery", "headphones", "earbuds", "magic keyboard", "magic trackpad", "magic mouse", "bluetooth"],
+  "version": "1",
+  "needs": "1.0.8",
+  "desktop": ["martenos-apps"],
+  "run": ["./apple"],
+  "reach": {
+    "internet": true,
+    "computer": true,
+    "commands": [
+      {"name": "bluetoothctl", "may": ["devices", "info"]},
+      {"name": "marten", "forActions": ["bluetooth connect", "bluetooth disconnect"]}
+    ]
+  },
+  "status": {"glyph": "head"},
+  "settings": [{"id": "shows", "title": "Shows", "choices": [
+    {"id": "headphones", "text": "Headphones' battery"}, {"id": "lowest", "text": "Lowest battery"}, {"id": "icon", "text": "Only the icon"}]}],
+  "finds": true,
+  "agent": {"actions": [
+    {"name": "status", "description": "Which Apple devices are connected, how full each is, and the headphones' noise control.", "summary": "Look at your Apple devices", "looks": true},
+    {"name": "noise", "description": "Set the AirPods' noise control: off, cancel (noise cancellation), transparency, or adaptive where they have it.", "summary": "Noise control: {choice}",
+      "params": {"choice": ["off", "cancel", "transparency", "adaptive"], "device": "string?"}},
+    {"name": "aware", "description": "Conversation Awareness: the AirPods get quieter when the person speaks.", "summary": "Quieter when you talk", "params": {"on": "boolean", "device": "string?"}},
+    {"name": "connect", "description": "Connect AirPods that are already paired with this PC, by name or address.", "summary": "Connect {device}", "params": {"device": "string?"}},
+    {"name": "disconnect", "description": "Disconnect AirPods from this PC, by name or address.", "summary": "Disconnect {device}", "params": {"device": "string?"}}
+  ]}
+}
