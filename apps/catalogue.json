@@ -1,8 +1,8 @@
 {
  "what": "marten-os-apps",
  "format": 1,
- "number": 5,
- "generatedAt": "2026-12-28T04:48:46Z",
+ "number": 6,
+ "generatedAt": "2026-12-29T20:01:15Z",
  "categories": [
   "Productivity",
   "Developer Tools",
@@ -842,6 +842,94 @@
    "forget": []
   },
   {
+   "id": "blender",
+   "name": "Blender",
+   "description": "3D and animation",
+   "author": "Blender Foundation",
+   "version": "5.3",
+   "category": "Media",
+   "tags": [
+    "3d",
+    "model",
+    "modelling",
+    "animation",
+    "render",
+    "sculpt",
+    "video",
+    "design",
+    "games"
+   ],
+   "repo": "https://projects.blender.org/blender/blender",
+   "license": "Open source, GPL",
+   "addedAt": "2026-12-30",
+   "updatedAt": "2026-12-30",
+   "iconImage": "https://dl.flathub.org/media/org/blender/Blender/01beb69fc29f78483cfd73d724fc8fc8/icons/128x128@2/org.blender.Blender.png",
+   "iconSha256": "00d5929298c4c3968772f1252f4b5038fb193009139a9e20164c25863c28a821",
+   "look": {
+    "glyph": "box",
+    "tint": "amber"
+   },
+   "chips": [
+    "x86_64"
+   ],
+   "size": {
+    "download": 508837254,
+    "shared": 610000000,
+    "disk": 1188447232,
+    "sharedDisk": 2200000000
+   },
+   "short": "can read and change all your files",
+   "reach": [
+    {
+     "glyph": "globe",
+     "text": "The internet: it goes online only once you allow it in its settings"
+    },
+    {
+     "glyph": "vol",
+     "text": "Your sound, and the microphone"
+    },
+    {
+     "glyph": "files",
+     "text": "All your files, to read and change"
+    }
+   ],
+   "source": {
+    "name": "Flathub",
+    "text": "Flathub, a public store for Linux apps"
+   },
+   "notes": [
+    {
+     "name": "Packed by",
+     "text": "Volunteers at Flathub, not the Blender Foundation"
+    },
+    {
+     "name": "Good to know",
+     "text": "It needs a graphics card. Without one, as in a virtual machine, it closes as it opens"
+    }
+   ],
+   "goes": "The app, its settings, and add-ons you put in it",
+   "stays": "Your projects, wherever you saved them",
+   "desktop": "org.blender.Blender",
+   "window": [
+    "org.blender.Blender",
+    "blender"
+   ],
+   "others": [
+    "blender"
+   ],
+   "get": {
+    "from": "flatpak",
+    "remote": "flathub",
+    "remoteFile": "flathub.flatpakrepo",
+    "ref": "org.blender.Blender",
+    "branch": "stable",
+    "runtime": "org.freedesktop.Platform//26.08"
+   },
+   "forget": [
+    ".var/app/org.blender.Blender"
+   ]
+  },
+  {
    "id": "apple",
    "name": "Apple",
    "description": "AirPods and Magic devices",
@@ -912,5 +1000,5 @@
    }
   }
  ],
- "commit": "259b89061d198728dbec776df564f1d65f4f612f"
+ "commit": "4a16a85af5bba5dc4dbfb4a6eebbf76f91484ec5"
 }
